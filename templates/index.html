@@ -1,0 +1,297 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Warehouse System API</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+<div class="page-wrap">
+
+  <!-- ---------------------------------------------------------------- -->
+  <!-- Header                                                             -->
+  <!-- ---------------------------------------------------------------- -->
+  <header class="site-header">
+    <div class="header-inner">
+      <span class="site-title">Warehouse System</span>
+      <span class="site-version">v1.0.0</span>
+      <nav class="header-nav">
+        <a href="/api/swagger/">Swagger UI</a>
+        <a href="/api/schema/">OpenAPI Schema</a>
+        <a href="/admin/">Admin</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ---------------------------------------------------------------- -->
+  <!-- Overview                                                           -->
+  <!-- ---------------------------------------------------------------- -->
+  <section id="overview">
+    <p class="section-label">Overview</p>
+    <h2>Material cost calculator</h2>
+    <p>
+      Given a list of products and quantities, the API resolves which
+      warehouse batches cover the required raw materials and returns
+      a per-product breakdown with warehouse IDs, amounts, and unit prices.
+    </p>
+    <p>
+      Batches are consumed in insertion order (oldest stock first).
+      If stock is insufficient, the shortfall is included in the result
+      with <code>warehouse_id: null</code> and <code>price: null</code>.
+    </p>
+
+    <div class="overview-grid">
+      <div class="overview-cell">
+        <div class="cell-label">Base URL</div>
+        <div class="cell-value">/api/</div>
+      </div>
+      <div class="overview-cell">
+        <div class="cell-label">Format</div>
+        <div class="cell-value">JSON</div>
+      </div>
+      <div class="overview-cell">
+        <div class="cell-label">Authentication</div>
+        <div class="cell-value">None</div>
+      </div>
+      <div class="overview-cell">
+        <div class="cell-label">Schema</div>
+        <div class="cell-value"><a href="/api/schema/">OpenAPI 3</a></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------------------------------------------------------------- -->
+  <!-- Endpoint                                                           -->
+  <!-- ---------------------------------------------------------------- -->
+  <section id="endpoint">
+    <p class="section-label">Endpoint</p>
+
+    <div class="endpoint-line">
+      <span class="method-badge">POST</span>
+      <span class="endpoint-path">/api/view/</span>
+    </div>
+
+    <h2>Request body</h2>
+    <p>An array of one or more product order objects.</p>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Field</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="field-name">product_code</td>
+          <td class="field-type">string</td>
+          <td class="field-desc">Exactly 6 characters. Must match a product in the database.</td>
+        </tr>
+        <tr>
+          <td class="field-name">quantity</td>
+          <td class="field-type">number</td>
+          <td class="field-desc">Number of product units to produce.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <br>
+
+    <div class="code-block">
+      <div class="code-block-header">
+        <span>Example request</span>
+        <span>application/json</span>
+      </div>
+      <pre>[
+  { <span class="j-key">"product_code":</span> <span class="j-str">"000001"</span>, <span class="j-key">"quantity":</span> <span class="j-num">3</span> },
+  { <span class="j-key">"product_code":</span> <span class="j-str">"000002"</span>, <span class="j-key">"quantity":</span> <span class="j-num">1</span> }
+]</pre>
+    </div>
+
+    <br>
+    <h2>Response</h2>
+    <p>
+      HTTP 200 with a <code>result</code> array.
+      Each element maps to one input product and lists the warehouse
+      batches that satisfy the material requirement.
+    </p>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Field</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="field-name">product_name</td>
+          <td class="field-type">string</td>
+          <td class="field-desc">Human-readable product name.</td>
+        </tr>
+        <tr>
+          <td class="field-name">product_qty</td>
+          <td class="field-type">number</td>
+          <td class="field-desc">Quantity from the request.</td>
+        </tr>
+        <tr>
+          <td class="field-name">product_materials</td>
+          <td class="field-type">array</td>
+          <td class="field-desc">Warehouse allocations covering each material.</td>
+        </tr>
+        <tr>
+          <td class="field-name">&nbsp;&nbsp;warehouse_id</td>
+          <td class="field-type">integer | null</td>
+          <td class="field-desc"><code>null</code> when stock was insufficient for this portion.</td>
+        </tr>
+        <tr>
+          <td class="field-name">&nbsp;&nbsp;material_name</td>
+          <td class="field-type">string</td>
+          <td class="field-desc">Name of the raw material.</td>
+        </tr>
+        <tr>
+          <td class="field-name">&nbsp;&nbsp;qty</td>
+          <td class="field-type">decimal</td>
+          <td class="field-desc">Amount taken from (or still needed from) this batch.</td>
+        </tr>
+        <tr>
+          <td class="field-name">&nbsp;&nbsp;price</td>
+          <td class="field-type">integer | null</td>
+          <td class="field-desc">Unit price from the warehouse record. <code>null</code> for shortfalls.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <br>
+
+    <div class="code-block">
+      <div class="code-block-header">
+        <span>Example response</span>
+        <span>200 OK</span>
+      </div>
+      <pre>{
+  <span class="j-key">"result":</span> [
+    {
+      <span class="j-key">"product_name":</span>  <span class="j-str">"Widget A"</span>,
+      <span class="j-key">"product_qty":</span>   <span class="j-num">3</span>,
+      <span class="j-key">"product_materials":</span> [
+        {
+          <span class="j-key">"warehouse_id":</span>   <span class="j-num">1</span>,
+          <span class="j-key">"material_name":</span>  <span class="j-str">"Steel"</span>,
+          <span class="j-key">"qty":</span>            <span class="j-str">"9.00"</span>,
+          <span class="j-key">"price":</span>          <span class="j-num">120</span>
+        },
+        {
+          <span class="j-key">"warehouse_id":</span>   <span class="j-null">null</span>,
+          <span class="j-key">"material_name":</span>  <span class="j-str">"Rubber"</span>,
+          <span class="j-key">"qty":</span>            <span class="j-str">"3.00"</span>,
+          <span class="j-key">"price":</span>          <span class="j-null">null</span>
+        }
+      ]
+    }
+  ]
+}</pre>
+    </div>
+  </section>
+
+  <!-- ---------------------------------------------------------------- -->
+  <!-- Validation rules                                                   -->
+  <!-- ---------------------------------------------------------------- -->
+  <section id="errors">
+    <p class="section-label">Validation</p>
+    <h2>Error responses</h2>
+
+    <table class="field-table">
+      <thead>
+        <tr>
+          <th>Status</th>
+          <th>Condition</th>
+          <th>Body</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="field-name">400</td>
+          <td class="field-desc">Body is not an array</td>
+          <td><code>{"error": "Must be a list"}</code></td>
+        </tr>
+        <tr>
+          <td class="field-name">400</td>
+          <td class="field-desc"><code>product_code</code> missing or not 6 chars</td>
+          <td><code>{"error": "Each item must have a 'product_code' of length 6."}</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <br>
+
+    <div class="note">
+      <span class="note-icon">⚠</span>
+      <span>
+        Products not found in the database are silently skipped — they do not
+        appear in the response <code>result</code> array and no error is raised.
+      </span>
+    </div>
+  </section>
+
+  <!-- ---------------------------------------------------------------- -->
+  <!-- Try it                                                             -->
+  <!-- ---------------------------------------------------------------- -->
+  <section id="try">
+    <p class="section-label">Try it</p>
+    <h2>Send a request</h2>
+    <p>Edit the body and press <strong>Send</strong> (or Ctrl + Enter) to call the live API.</p>
+
+    <div class="try-panel">
+      <div class="try-panel-header">
+        <span class="dot" id="status-dot"></span>
+        <span class="method-badge">POST</span>
+        <span>/api/view/</span>
+        <span style="margin-left: auto;" class="status-line">
+          <span class="status-code" id="status-code"></span>
+          <span class="status-time" id="status-time"></span>
+        </span>
+      </div>
+
+      <div class="try-body">
+        <div class="try-pane">
+          <span class="pane-label">Request body</span>
+          <textarea id="request-body" spellcheck="false">[
+  {
+    "product_code": "000001",
+    "quantity": 2
+  }
+]</textarea>
+          <button class="send-btn" id="send-btn">Send →</button>
+        </div>
+
+        <div class="try-pane">
+          <span class="pane-label">Response</span>
+          <div id="response-output">— awaiting request —</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div><!-- /.page-wrap -->
+
+<!-- ---------------------------------------------------------------- -->
+<!-- Footer                                                             -->
+<!-- ---------------------------------------------------------------- -->
+<footer class="site-footer">
+  <div class="page-wrap" style="display:flex;justify-content:space-between;width:100%">
+    <span>Warehouse System API &mdash; v1.0.0</span>
+    <span>
+      <a href="/api/swagger/">Swagger UI</a> &middot;
+      <a href="/api/schema/">OpenAPI Schema</a>
+    </span>
+  </div>
+</footer>
+
+<script src="{% static 'js/main.js' %}"></script>
+</body>
+</html>
