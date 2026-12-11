@@ -6,8 +6,8 @@ Given a list of products and quantities, it resolves which warehouse batches cov
 
 ## Stack
 
-- Python 3.15, Django 5.2, Django REST Framework 3.16
-- drf-spectacular for OpenAPI 3 schema generation
+- Python 3.15, Django 6.1.4, Django REST Framework 3.18.3
+- drf-spectacular 0.30+ for OpenAPI 3 schema generation
 - SQLite (development)
 
 ## Setup
